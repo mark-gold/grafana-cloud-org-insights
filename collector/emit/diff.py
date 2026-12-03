@@ -33,7 +33,8 @@ from __future__ import annotations
 import datetime as dt
 import json
 import os
-from typing import Any, Mapping, NamedTuple, Sequence
+from collections.abc import Mapping, Sequence
+from typing import Any, NamedTuple
 
 from collector import awsio
 
