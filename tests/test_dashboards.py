@@ -4181,6 +4181,7 @@ class ViewsBaseUrlTest(unittest.TestCase):
     def test_every_infinity_query_in_an_assembled_dashboard_uses_the_base_url(self):
         import json
         from pathlib import Path
+
         from bin import dashboards
 
         views = Path(__file__).resolve().parent.parent / "testdata" / "views"
