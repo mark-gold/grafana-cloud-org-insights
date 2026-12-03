@@ -32,11 +32,13 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import os
 from typing import Any, Mapping, NamedTuple, Sequence
 
 from collector import awsio
 
-REGION = "eu-west-1"
+# The scans live in the deployment bucket, so they follow the bucket region like emit/s3.py.
+REGION = os.environ.get("GCINSIGHT_S3_REGION", "eu-west-1").strip() or "eu-west-1"
 
 TARGET_INTERVAL = dt.timedelta(days=7)
 # A baseline closer than this cannot answer "what changed this week".
