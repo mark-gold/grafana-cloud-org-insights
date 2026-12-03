@@ -39,6 +39,7 @@ Secret values are populated outside Terraform; the module manages the container 
 | Variable | Generic default and contract |
 |---|---|
 | `GCINSIGHT_S3_REGION` | `eu-west-1`; bucket region for AWS operations and generated S3 URLs |
+| `GCINSIGHT_VIEWS_BASE_URL` | unset; base URL Infinity queries use instead of the S3 bucket URL, for a datasource that reads views/ through an API rather than SigV4 |
 | `GCINSIGHT_SSM_REGION` | `eu-west-1`; region holding per-stack reader credentials |
 | `GCINSIGHT_STACK_TOKEN_PREFIX` | `/gcinsight/stack-token`; shared by scan and provisioner |
 | `GCINSIGHT_OPT_OUT` | empty; comma-separated stack slugs the owner asks not to provision |
