@@ -34,7 +34,7 @@ jobs:
     steps:
       - name: Mint a repository-scoped release token
         id: bao
-        uses: rknightion/.github/.github/actions/broker-token@bd1afed34c6e9f33f4d91b4ec90ba1ebbe6bc5b0 # v1.42.0
+        uses: rknightion/.github/.github/actions/broker-token@47daba3c58a92980a69a843ce966a3d3e6192ab5 # v1.42.2
         with:
           permission-set: release-please-grafana-cloud-org-insights
           role: release-please-grafana-cloud-org-insights
@@ -89,6 +89,12 @@ jobs:
           ref: ${{ steps.release-pr.outputs.branch }}
           persist-credentials: false
 
+      # This privileged inline step treats the release checkout as data, not as a uv project.
+      - if: steps.release-pr.outputs.branch != ''
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.15'
+
       - name: Normalize release changelog and commit through GitHub
         if: steps.release-pr.outputs.branch != ''
         env:
@@ -96,7 +102,7 @@ jobs:
           RELEASE_PR_BRANCH: ${{ steps.release-pr.outputs.branch }}
         run: |
           set -euo pipefail
-          python3 - <<'PY'
+          python -I - <<'PY'
           import re
           from pathlib import Path
 

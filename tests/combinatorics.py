@@ -7,11 +7,10 @@ import math
 from collections.abc import Iterable, Iterator
 from typing import TypeVar
 
-
 T = TypeVar("T")
 
 
-def subsets_up_to(
+def subsets_up_to[T](
     items: Iterable[T], *, max_size: int, max_subsets: int
 ) -> Iterator[frozenset[T]]:
     """Yield subsets only after proving the complete search fits the caller's budget."""

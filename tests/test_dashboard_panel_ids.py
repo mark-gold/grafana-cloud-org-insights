@@ -23,10 +23,13 @@ def _dashboard(elements: dict[str, dict]) -> dict:
         elements,
         [
             build.tab("Flat", ["flat"]),
-            build.rows_tab("Nested", [
-                build.row("First row", ["row_a"]),
-                build.row("Second row", ["row_b"]),
-            ]),
+            build.rows_tab(
+                "Nested",
+                [
+                    build.row("First row", ["row_a"]),
+                    build.row("Second row", ["row_b"]),
+                ],
+            ),
         ],
     )
 
@@ -36,8 +39,9 @@ class DashboardPanelIdTest(unittest.TestCase):
         spec = _dashboard(_elements())
 
         ids = [panel["spec"]["id"] for panel in spec["spec"]["elements"].values()]
-        self.assertTrue(all(isinstance(panel_id, int) and not isinstance(panel_id, bool)
-                            for panel_id in ids))
+        self.assertTrue(
+            all(isinstance(panel_id, int) and not isinstance(panel_id, bool) for panel_id in ids)
+        )
         self.assertTrue(all(panel_id > 0 for panel_id in ids))
         self.assertEqual(len(ids), len(set(ids)))
 
@@ -51,9 +55,11 @@ class DashboardPanelIdTest(unittest.TestCase):
         self.assertEqual(first_ids, second_ids)
 
     def test_a_hash_collision_fails_the_build(self):
-        with mock.patch.object(build, "_panel_id", return_value=7):
-            with self.assertRaisesRegex(build.PanelIdCollision, "flat.*row_a"):
-                _dashboard(_elements())
+        with (
+            mock.patch.object(build, "_panel_id", return_value=7),
+            self.assertRaisesRegex(build.PanelIdCollision, "flat.*row_a"),
+        ):
+            _dashboard(_elements())
 
 
 if __name__ == "__main__":

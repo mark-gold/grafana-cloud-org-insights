@@ -55,8 +55,15 @@ class FakeS3:
         return True
 
 
-def make_lock(backend: FakeS3, *, tier: str = "t1", holder: str = "task-a", now: float = 1_000.0,
-              ttl: float = 900.0, dry_run: bool = False) -> lock.ScanLock:
+def make_lock(
+    backend: FakeS3,
+    *,
+    tier: str = "t1",
+    holder: str = "task-a",
+    now: float = 1_000.0,
+    ttl: float = 900.0,
+    dry_run: bool = False,
+) -> lock.ScanLock:
     return lock.ScanLock(
         tier=tier,
         ttl_seconds=ttl,
@@ -198,9 +205,8 @@ class TestRelease(unittest.TestCase):
         """The whole point: a scan that raises must not leave the tier locked for the TTL."""
         s3 = FakeS3()
         lk = make_lock(s3)
-        with self.assertRaises(ValueError):
-            with lk:
-                raise ValueError("scan blew up")
+        with self.assertRaises(ValueError), lk:
+            raise ValueError("scan blew up")
         self.assertNotIn("locks/t1.lock", s3.objects)
 
 
@@ -240,9 +246,11 @@ class S3BackendTest(unittest.TestCase):
     def install(self, client):
         stack = contextlib.ExitStack()
         stack.enter_context(mock.patch.object(lock.awsio, "_CLIENTS", {}))
-        stack.enter_context(mock.patch.object(
-            lock.awsio, "_make_client",
-            lambda service, region, *, single_attempt: client))
+        stack.enter_context(
+            mock.patch.object(
+                lock.awsio, "_make_client", lambda service, region, *, single_attempt: client
+            )
+        )
         return stack
 
     def test_conditional_create_loses_its_race_with_precondition_failed(self):
@@ -260,7 +268,9 @@ class S3BackendTest(unittest.TestCase):
             backend = lock.S3Backend("bucket", "eu-west-1")
             self.assertIsNone(backend.get("locks/t1.lock"))
             etag = backend.put_if_absent("locks/t1.lock", '{"holder":"a"}')
-            body, read_etag = backend.get("locks/t1.lock")
+            admitted = backend.get("locks/t1.lock")
+            assert admitted is not None
+            body, read_etag = admitted
         self.assertEqual(body, '{"holder":"a"}')
         self.assertEqual(read_etag, etag)
 

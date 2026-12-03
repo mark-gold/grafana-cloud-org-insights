@@ -45,8 +45,19 @@ class GuardTest(unittest.TestCase):
             check("gcinsight_x", {"kind": "k" * 65})
 
     def test_allow_list_excludes_every_known_unbounded_dimension(self):
-        for banned in ("metric", "metric_name", "dashboard_uid", "dashboardUid", "user", "login",
-                       "email", "email_domain", "rule_name", "sa_name", "slug_name"):
+        for banned in (
+            "metric",
+            "metric_name",
+            "dashboard_uid",
+            "dashboardUid",
+            "user",
+            "login",
+            "email",
+            "email_domain",
+            "rule_name",
+            "sa_name",
+            "slug_name",
+        ):
             self.assertNotIn(banned, ALLOWED_LABELS)
 
 
@@ -65,7 +76,7 @@ class EstatePillarTest(unittest.TestCase):
             else:
                 self.coverage.record_ok(str(s["slug"]))
         self.metrics, self.views = estate.build(
-            self.stacks, self.coverage, now=dt.datetime(2026, 8, 17, tzinfo=dt.timezone.utc)
+            self.stacks, self.coverage, now=dt.datetime(2026, 8, 17, tzinfo=dt.UTC)
         )
 
     def test_every_emitted_metric_passes_the_guard(self):
@@ -91,7 +102,7 @@ class EstatePillarTest(unittest.TestCase):
 
     def test_view_leads_with_a_space_prefixed_column(self):
         """Infinity's backend parser alphabetises columns; a leading space forces stack first."""
-        self.assertEqual(list(self.views["estate"][0])[0], " Stack")
+        self.assertEqual(next(iter(self.views["estate"][0])), " Stack")
 
     def test_leftovers_are_split_by_whether_they_cost_anything(self):
         """The review's F1: conflating free leftovers with billing ones produced a bogus saving."""
@@ -102,7 +113,11 @@ class EstatePillarTest(unittest.TestCase):
         for row in idle + billing:
             self.assertTrue(row[" Stack"].startswith("test"))
         for row in idle:
-            self.assertEqual(row["Active series"], 0, "the synthetic no-active-user cohort has zero series; this is not a billing contract")
+            self.assertEqual(
+                row["Active series"],
+                0,
+                "the synthetic no-active-user cohort has zero series; this is not a billing contract",
+            )
         self.assertEqual(billing[0][" Stack"], "testlab001")
         self.assertEqual(billing[0]["Active series"], 68825)
 

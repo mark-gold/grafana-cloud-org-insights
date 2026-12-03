@@ -14,6 +14,7 @@ string rather than a non-match.
 from __future__ import annotations
 
 import unittest
+from typing import ClassVar
 
 from collector.sources import matchers as m
 
@@ -28,15 +29,18 @@ class ParseTest(unittest.TestCase):
 
     def test_the_negated_operators_are_tried_before_the_bare_one(self):
         """`!=` contains `=`, so a naive split on `=` turns `a!="b"` into label `a!`."""
-        label, op, _v = m.parse('a!="b"')
-        self.assertEqual((label, op), ("a", "!="))
-        label, op, _v = m.parse('a!~"b"')
-        self.assertEqual((label, op), ("a", "!~"))
+        parsed = m.parse('a!="b"')
+        assert parsed is not None
+        self.assertEqual(parsed[:2], ("a", "!="))
+        parsed = m.parse('a!~"b"')
+        assert parsed is not None
+        self.assertEqual(parsed[:2], ("a", "!~"))
 
     def test_a_label_containing_a_dot_survives(self):
         """Every real FM attribute key is dotted: `collector.os`, `collector.version`, `collector.ID`."""
-        self.assertEqual(m.parse('collector.version="v1.12.2"'),
-                         ("collector.version", "=", "v1.12.2"))
+        self.assertEqual(
+            m.parse('collector.version="v1.12.2"'), ("collector.version", "=", "v1.12.2")
+        )
 
     def test_UNQUOTED_values_are_valid_because_grafana_writes_them(self):
         """Refusing these cost 17 real matchers on 4 stacks.
@@ -45,14 +49,16 @@ class ParseTest(unittest.TestCase):
         GRAFANA generated for k8s-monitoring onboarding, so it is what the product writes rather than
         user error - and refusing it made the "collectors targeted" figure unknown on every one.
         """
-        self.assertEqual(m.parse('workloadType=daemonset'), ("workloadType", "=", "daemonset"))
-        self.assertEqual(m.parse('source=k8s-monitoring'), ("source", "=", "k8s-monitoring"))
-        self.assertEqual(m.parse('workloadName=alloy-daemon'), ("workloadName", "=", "alloy-daemon"))
-        self.assertEqual(m.parse('a!=b'), ("a", "!=", "b"))
+        self.assertEqual(m.parse("workloadType=daemonset"), ("workloadType", "=", "daemonset"))
+        self.assertEqual(m.parse("source=k8s-monitoring"), ("source", "=", "k8s-monitoring"))
+        self.assertEqual(
+            m.parse("workloadName=alloy-daemon"), ("workloadName", "=", "alloy-daemon")
+        )
+        self.assertEqual(m.parse("a!=b"), ("a", "!=", "b"))
 
     def test_a_hyphenated_label_is_valid(self):
         """`service-discovery=true` is live on four stacks."""
-        self.assertEqual(m.parse('service-discovery=true'), ("service-discovery", "=", "true"))
+        self.assertEqual(m.parse("service-discovery=true"), ("service-discovery", "=", "true"))
 
     def test_malformed_matchers_are_still_REFUSED_not_guessed(self):
         """An unparsed matcher that silently matches nothing would understate every count that uses it.
@@ -60,8 +66,16 @@ class ParseTest(unittest.TestCase):
         The unquoted branch stays narrow: a half-quoted string is malformed, and a mistyped operator such
         as `a=="b"` must not be read as equality with the literal `="b"`.
         """
-        for bad in ('platform', '', '="x"', 'platform=="k8s"', 'platform~"k8s"',
-                    'platform="k8s', 'platform=k8s"', '1platform="k8s"'):
+        for bad in (
+            "platform",
+            "",
+            '="x"',
+            'platform=="k8s"',
+            'platform~"k8s"',
+            'platform="k8s',
+            'platform=k8s"',
+            '1platform="k8s"',
+        ):
             with self.subTest(matcher=bad):
                 self.assertIsNone(m.parse(bad))
 
@@ -71,8 +85,12 @@ class ParseTest(unittest.TestCase):
 
 
 class MatchTest(unittest.TestCase):
-    LINUX = {"platform": "kubernetes", "collector.os": "linux", "collector.version": "v1.12.2"}
-    WINDOWS = {"platform": "docker", "collector.os": "windows"}
+    LINUX: ClassVar = {
+        "platform": "kubernetes",
+        "collector.os": "linux",
+        "collector.version": "v1.12.2",
+    }
+    WINDOWS: ClassVar = {"platform": "docker", "collector.os": "windows"}
 
     def test_equality_and_inequality(self):
         self.assertTrue(m.matches(self.LINUX, ['platform="kubernetes"']))
@@ -83,8 +101,12 @@ class MatchTest(unittest.TestCase):
         """A pipeline carrying `platform!="kubernetes"` AND `collector.os="darwin"` targets neither
         every non-k8s collector nor every mac one, but the intersection. Observed shape on a real estate.
         """
-        self.assertTrue(m.matches(self.WINDOWS, ['platform!="kubernetes"', 'collector.os="windows"']))
-        self.assertFalse(m.matches(self.WINDOWS, ['platform!="kubernetes"', 'collector.os="darwin"']))
+        self.assertTrue(
+            m.matches(self.WINDOWS, ['platform!="kubernetes"', 'collector.os="windows"'])
+        )
+        self.assertFalse(
+            m.matches(self.WINDOWS, ['platform!="kubernetes"', 'collector.os="darwin"'])
+        )
 
     def test_regexes_are_FULLY_ANCHORED(self):
         """Prometheus anchors both ends. Unanchored, `collector.os=~"win"` would match `windows` and a
@@ -135,7 +157,7 @@ class MatchTest(unittest.TestCase):
 
 
 class TargetCountTest(unittest.TestCase):
-    COLLECTORS = [
+    COLLECTORS: ClassVar = [
         {"attributes": {"platform": "kubernetes", "collector.os": "linux"}},
         {"attributes": {"platform": "kubernetes", "collector.os": "linux"}},
         {"attributes": {"platform": "docker", "collector.os": "windows"}},
@@ -144,7 +166,8 @@ class TargetCountTest(unittest.TestCase):
 
     def test_it_counts_the_intersection(self):
         out = m.targets(
-            [{"matchers": ['platform="kubernetes"'], "enabled": True}], self.COLLECTORS,
+            [{"matchers": ['platform="kubernetes"'], "enabled": True}],
+            self.COLLECTORS,
         )
         self.assertEqual(out["counts"][0], 2)
 
@@ -157,7 +180,8 @@ class TargetCountTest(unittest.TestCase):
         in its own right - and a suspiciously large number of them means the evaluator is wrong.
         """
         out = m.targets(
-            [{"matchers": ['platform="kubernetes"'], "enabled": True}], self.COLLECTORS,
+            [{"matchers": ['platform="kubernetes"'], "enabled": True}],
+            self.COLLECTORS,
         )
         self.assertEqual(out["unmatched"], 2)
 
@@ -174,7 +198,8 @@ class TargetCountTest(unittest.TestCase):
     def test_an_overlong_regex_makes_pipeline_reach_unknown(self):
         pattern = "x" * (m.MAX_REGEX_LENGTH + 1)
         out = m.targets(
-            [{"matchers": [f'collector.os=~"{pattern}"']}], self.COLLECTORS,
+            [{"matchers": [f'collector.os=~"{pattern}"']}],
+            self.COLLECTORS,
         )
         self.assertEqual(out["counts"], [None])
         self.assertEqual(out["unparsed"], 1)
@@ -191,7 +216,8 @@ class TargetCountTest(unittest.TestCase):
         Collapsing the two would report a switched-off pipeline as covering collectors it never reaches.
         """
         out = m.targets(
-            [{"matchers": ['platform="kubernetes"'], "enabled": False}], self.COLLECTORS)
+            [{"matchers": ['platform="kubernetes"'], "enabled": False}], self.COLLECTORS
+        )
         self.assertEqual(out["counts"][0], 2)
         self.assertEqual(out["enabled_counts"][0], 0)
 

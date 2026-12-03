@@ -8,7 +8,6 @@ import unittest
 
 from collector import technology_registry
 
-
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 REGISTRY_PATH = ROOT / "collector" / "technology-registry.json"
 FIXTURE_PATH = ROOT / "tests" / "fixtures" / "gci_0031_technology_metric_names.json"
@@ -54,9 +53,7 @@ class GCI0031TechnologySentinelTest(unittest.TestCase):
                 self.assertTrue(item["reason"])
 
     def test_synthetic_fixture_matches_only_the_accepted_sentinels(self):
-        result = technology_registry.classify(
-            self.fixture["metric_names"], self.registry
-        )
+        result = technology_registry.classify(self.fixture["metric_names"], self.registry)
 
         self.assertEqual(
             {row["key"] for row in result["technologies"]},
